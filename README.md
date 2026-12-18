@@ -110,11 +110,14 @@ Verify custom rules load cleanly with `pqcscan rules --rules ./custom_rules`.
 
 ## Demo
 
-> Replace these placeholders with captures from your environment:
+### CLI Table Scan (`pqcscan scan sample_vulnerable_repo`)
 
-- **CLI Table Scan (`pqcscan scan sample_vulnerable_repo`)**  
-  `![CLI scan output placeholder](docs/screenshots/cli-scan.png)`
-- **Streamlit Dashboard & Score Breakdown Inspector**  
-  `![Streamlit dashboard placeholder](docs/screenshots/streamlit-dashboard.png)`
-- **Now / Next / Later Migration Roadmap**  
-  `![Streamlit roadmap placeholder](docs/screenshots/streamlit-roadmap.png)`
+![CLI Table Scan output](public/assets/aistudio/Screenshot_From_2026-12-18_20-56-20_58d9e87a.png)
+
+### Streamlit Dashboard & Overview Charts
+
+![Streamlit Dashboard and Charts Overview](public/assets/aistudio/Screenshot_From_2026-12-18_20-24-29_4008e4ad.png)
+
+### Now / Next / Later Migration Roadmap
+
+![Now Next Later Migration Roadmap](public/assets/aistudio/Screenshot_From_2026-12-18_20-59-59_fbffffef.png)
