@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pqcscan.models import FileContext, Finding, Rule
 from pqcscan.rules import load_rules
+from pqcscan.scanners.cert_scanner import is_cert_or_key_file, scan_cert_file
 from pqcscan.scanners.regex_scanner import scan_content_with_rules
 
 MAX_FILE_SIZE_BYTES = 1_048_576  # 1 MB
@@ -144,11 +145,11 @@ def _is_skipped_path(path: Path) -> bool:
     return any(part in SKIP_DIRS for part in path.parts)
 
 
-def iter_scannable_files(
+def _iter_candidate_files(
     target: Path,
     max_bytes: int = MAX_FILE_SIZE_BYTES,
 ) -> Iterator[Path]:
-    """Yield regular, non-binary files under target respecting skip dirs and max size."""
+    """Yield regular files under target respecting skip dirs and max size."""
     if target.is_file():
         if _is_skipped_path(target):
             return
@@ -157,8 +158,7 @@ def iter_scannable_files(
                 return
         except OSError:
             return
-        if not is_binary_file(target):
-            yield target
+        yield target
         return
 
     if not target.is_dir():
@@ -176,8 +176,16 @@ def iter_scannable_files(
                     continue
             except OSError:
                 continue
-            if is_binary_file(file_path):
-                continue
+            yield file_path
+
+
+def iter_scannable_files(
+    target: Path,
+    max_bytes: int = MAX_FILE_SIZE_BYTES,
+) -> Iterator[Path]:
+    """Yield regular, non-binary text files under target respecting skip dirs and max size."""
+    for file_path in _iter_candidate_files(target, max_bytes=max_bytes):
+        if not is_cert_or_key_file(file_path) and not is_binary_file(file_path):
             yield file_path
 
 
@@ -195,13 +203,21 @@ def scan_repository(
     findings: list[Finding] = []
     base_dir = target_path.parent if target_path.is_file() else target_path
 
-    for file_path in iter_scannable_files(target_path, max_bytes=max_bytes):
+    for file_path in _iter_candidate_files(target_path, max_bytes=max_bytes):
+        rel_path = file_path.relative_to(base_dir).as_posix()
+
+        if is_cert_or_key_file(file_path):
+            findings.extend(scan_cert_file(file_path, rel_path=rel_path))
+            continue
+
+        if is_binary_file(file_path):
+            continue
+
         try:
             content = file_path.read_text(encoding="utf-8", errors="strict")
         except (OSError, UnicodeDecodeError):
             continue
 
-        rel_path = file_path.relative_to(base_dir).as_posix()
         file_context = detect_file_context(rel_path)
         findings.extend(scan_content_with_rules(content, rel_path, file_context, active_rules))
 
@@ -218,6 +234,7 @@ __all__ = [
     "detect_file_context",
     "is_binary_file",
     "iter_scannable_files",
+    "scan_cert_file",
     "scan_content_with_rules",
     "scan_repository",
 ]
