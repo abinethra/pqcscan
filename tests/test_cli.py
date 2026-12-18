@@ -16,7 +16,7 @@ SAMPLE_REPO = REPO_ROOT / "sample_vulnerable_repo"
 
 
 def test_rules_command_lists_loaded_rules() -> None:
-    result = runner.invoke(app, ["rules"])
+    result = runner.invoke(app, ["rules"], env={"COLUMNS": "200"})
     assert result.exit_code == 0
     assert "PY-CRYPTOGRAPHY-RSA" in result.stdout
     assert "HYBRID-X25519MLKEM768" in result.stdout
@@ -24,10 +24,24 @@ def test_rules_command_lists_loaded_rules() -> None:
 
 
 def test_scan_table_format_succeeds() -> None:
-    result = runner.invoke(app, ["scan", str(SAMPLE_REPO), "--format", "table"])
+    result = runner.invoke(
+        app,
+        ["scan", str(SAMPLE_REPO), "--format", "table"],
+        env={"COLUMNS": "200"},
+    )
     assert result.exit_code == 0
     assert "pqcscan Findings" in result.stdout
-    assert "RSA" in result.stdout
+
+
+def test_scan_json_reports_expected_rules_without_table_fragility() -> None:
+    result = runner.invoke(app, ["scan", str(SAMPLE_REPO), "--format", "json"])
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    rule_ids = {item["rule_id"] for item in data["findings"]}
+    assert "PY-CRYPTOGRAPHY-RSA" in rule_ids
+    assert "HYBRID-X25519MLKEM768" in rule_ids
+    assert "PQC-QUANTUM-SAFE-NIST" in rule_ids
+    assert "NGINX-SSL-ECDH-CURVE" in rule_ids
 
 
 def test_scan_json_out_and_mosca_flags(tmp_path: Path) -> None:

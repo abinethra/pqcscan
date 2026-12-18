@@ -6,3 +6,10 @@ coverage/
 *.log
 .env*
 !.env.example
+cbom.json
+report.md
+*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
