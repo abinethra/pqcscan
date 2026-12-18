@@ -1,0 +1,97 @@
+version: "1.0"
+rules:
+  - id: "SYM-AES-128"
+    description: "AES-128 symmetric encryption provides reduced (~64-bit) security margin against Grover's algorithm."
+    file_globs: ["*.py", "*.js", "*.ts", "*.java", "*.go", "*.conf", "*.yaml", "*.yml"]
+    pattern: '\b(?:AES[-_]?|A(?=128(?:GCM|CBC-HS256|KW)))(?P<key_size>128)(?:[-_]?(?:GCM|CBC|CTR|ECB|CBC-HS256|KW))?\b'
+    flags: ["IGNORECASE"]
+    algorithm: "AES-128"
+    purpose: "encryption"
+    status: "grover_weakened"
+    key_size: null
+    confidence: "medium"
+    remediation: "Upgrade to AES-256-GCM or ChaCha20-Poly1305 for 128-bit post-quantum security"
+    target_nist_category: 5
+
+  - id: "HYBRID-X25519MLKEM768"
+    description: "Post-quantum hybrid key exchange X25519MLKEM768 detected (compliant with NIST Category 3)."
+    file_globs: ["*.conf", "*.py", "*.js", "*.ts", "*.go", "*.java", "*.yaml", "*.yml", "sshd_config", "*.sshd_config", "**/ssh/sshd_config*"]
+    pattern: 'X25519MLKEM768|mlkem768x25519'
+    flags: ["IGNORECASE"]
+    algorithm: "X25519MLKEM768"
+    purpose: "key_exchange"
+    status: "hybrid"
+    key_size: null
+    confidence: "high"
+    remediation: "No migration needed; maintain hybrid X25519MLKEM768 configuration"
+    target_nist_category: 3
+
+  - id: "PQC-QUANTUM-SAFE-OQS"
+    description: "Open Quantum Safe (liboqs / oqs) post-quantum cryptographic primitive usage detected."
+    file_globs: ["*.py", "*.js", "*.ts", "*.java", "*.go"]
+    pattern: '(?:oqs\.(?P<alg>KeyEncapsulation|Signature)|liboqs)'
+    flags: []
+    algorithm: "liboqs-PQC"
+    algorithm_map:
+      keyencapsulation: "ML-KEM"
+      signature: "ML-DSA"
+    purpose: "key_exchange"
+    purpose_map:
+      keyencapsulation: "key_exchange"
+      signature: "signature"
+    status: "quantum_safe"
+    key_size: null
+    confidence: "high"
+    remediation: "No migration needed; ensure NIST-standardized parameter set (ML-KEM / ML-DSA)"
+    target_nist_category: 3
+
+  - id: "PQC-QUANTUM-SAFE-NIST"
+    description: "NIST-standardized post-quantum algorithm (ML-KEM, ML-DSA, or SLH-DSA) detected."
+    file_globs: ["*.py", "*.js", "*.ts", "*.java", "*.go", "*.conf", "*.yaml", "*.yml", "*.json"]
+    pattern: '\b(?P<alg>ML-KEM-(?:512|768|1024)|ML-DSA-(?:44|65|87)|SLH-DSA-(?:SHA2|SHAKE)-(?:128|192|256)[fs])\b'
+    flags: ["IGNORECASE"]
+    algorithm: "PQC-NIST"
+    algorithm_map:
+      "ml-kem-512": "ML-KEM-512"
+      "ml-kem-768": "ML-KEM-768"
+      "ml-kem-1024": "ML-KEM-1024"
+      "ml-dsa-44": "ML-DSA-44"
+      "ml-dsa-65": "ML-DSA-65"
+      "ml-dsa-87": "ML-DSA-87"
+      "slh-dsa-sha2-128f": "SLH-DSA-SHA2-128f"
+      "slh-dsa-sha2-128s": "SLH-DSA-SHA2-128s"
+      "slh-dsa-sha2-192f": "SLH-DSA-SHA2-192f"
+      "slh-dsa-sha2-192s": "SLH-DSA-SHA2-192s"
+      "slh-dsa-sha2-256f": "SLH-DSA-SHA2-256f"
+      "slh-dsa-sha2-256s": "SLH-DSA-SHA2-256s"
+      "slh-dsa-shake-128f": "SLH-DSA-SHAKE-128f"
+      "slh-dsa-shake-128s": "SLH-DSA-SHAKE-128s"
+      "slh-dsa-shake-192f": "SLH-DSA-SHAKE-192f"
+      "slh-dsa-shake-192s": "SLH-DSA-SHAKE-192s"
+      "slh-dsa-shake-256f": "SLH-DSA-SHAKE-256f"
+      "slh-dsa-shake-256s": "SLH-DSA-SHAKE-256s"
+    purpose: "key_exchange"
+    purpose_map:
+      "ml-kem-512": "key_exchange"
+      "ml-kem-768": "key_exchange"
+      "ml-kem-1024": "key_exchange"
+      "ml-dsa-44": "signature"
+      "ml-dsa-65": "signature"
+      "ml-dsa-87": "signature"
+      "slh-dsa-sha2-128f": "signature"
+      "slh-dsa-sha2-128s": "signature"
+      "slh-dsa-sha2-192f": "signature"
+      "slh-dsa-sha2-192s": "signature"
+      "slh-dsa-sha2-256f": "signature"
+      "slh-dsa-sha2-256s": "signature"
+      "slh-dsa-shake-128f": "signature"
+      "slh-dsa-shake-128s": "signature"
+      "slh-dsa-shake-192f": "signature"
+      "slh-dsa-shake-192s": "signature"
+      "slh-dsa-shake-256f": "signature"
+      "slh-dsa-shake-256s": "signature"
+    status: "quantum_safe"
+    key_size: null
+    confidence: "high"
+    remediation: "No migration needed; verify key lifecycle and certificate chain PQC readiness"
+    target_nist_category: 3

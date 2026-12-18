@@ -1,0 +1,80 @@
+version: "1.0"
+reference_year: 2026
+
+standards:
+  nist_ir_8547:
+    name: "NIST IR 8547 — Transition to Post-Quantum Cryptography Standards"
+    deprecate_year: 2030
+    disallow_year: 2035
+    affected_statuses:
+      - shor_broken
+    notes:
+      - "Classical RSA, ECDSA, EdDSA, ECDH, DH, and DSA are deprecated after 2030."
+      - "Quantum-vulnerable asymmetric algorithms are disallowed after 2035."
+      - "Symmetric algorithms (AES-128) should transition toward >=128-bit PQ margin (AES-256)."
+
+  cnsa_2_0:
+    name: "NSA CNSA 2.0 — Commercial National Security Algorithm Suite 2.0"
+    milestones:
+      software_firmware_signing_pqc_preferred: 2025
+      web_browsers_servers_pqc_supported: 2025
+      networking_equipment_exclusive_pqc: 2030
+      software_firmware_signing_exclusive_pqc: 2030
+      operating_systems_traditional_disallowed: 2033
+      legacy_nss_phase_out_complete: 2035
+    approved_algorithms:
+      - ML-KEM-1024
+      - ML-DSA-87
+      - LMS
+      - XMSS
+      - AES-256
+      - SHA-384
+      - SHA-512
+
+scoring:
+  max_score: 100
+  min_score: 0
+
+  status_points:
+    shor_broken: 50
+    grover_weakened: 25
+    info: 10
+    hybrid: 0
+    quantum_safe: 0
+
+  purpose_points:
+    key_exchange: 25
+    signature: 20
+    encryption: 15
+    hash: 10
+
+  key_size_adjustments:
+    weak_asymmetric_threshold_rsa: 2048
+    weak_asymmetric_threshold_ecc: 256
+    below_threshold_bonus: 15
+    at_threshold_bonus: 5
+    above_threshold_bonus: 0
+    grover_128_bit_bonus: 5
+
+  context_adjustments:
+    infra: 15
+    cert: 12
+    config: 10
+    source: 5
+    test: -15
+    docs: -25
+
+  confidence_adjustments:
+    high: 5
+    medium: 0
+    low: -10
+
+  timeline_urgency:
+    cnsa_2025_active_bonus: 5
+    nist_2030_deprecate_bonus: 5
+
+  severity_thresholds:
+    critical: 80
+    high: 60
+    medium: 35
+    low: 1

@@ -1,0 +1,93 @@
+version: "1.0"
+rules:
+  - id: "PY-CRYPTOGRAPHY-RSA"
+    description: "Python cryptography library generating classical RSA keys vulnerable to Shor's algorithm."
+    file_globs: ["*.py"]
+    pattern: 'rsa\.generate_private_key\([^)]*key_size\s*=\s*(?P<key_size>\d+)'
+    flags: ["MULTILINE"]
+    algorithm: "RSA"
+    purpose: "signature"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-DSA (FIPS 204) for signatures or ML-KEM (FIPS 203) for key encapsulation"
+    target_nist_category: 3
+
+  - id: "PY-CRYPTOGRAPHY-EC"
+    description: "Python cryptography library generating classical ECC keys vulnerable to Shor's algorithm."
+    file_globs: ["*.py"]
+    pattern: 'ec\.generate_private_key\(\s*ec\.(?P<curve>SECP256R1|SECP384R1|SECP521R1|SECP256K1)'
+    flags: []
+    algorithm: "ECDSA"
+    purpose: "signature"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-DSA-65 (FIPS 204) or hybrid ECDSA+ML-DSA"
+    target_nist_category: 3
+
+  - id: "PY-CRYPTOGRAPHY-DH-DSA"
+    description: "Python cryptography library generating classical DH parameters or DSA private keys."
+    file_globs: ["*.py"]
+    pattern: '(?P<alg>dh\.generate_parameters|dsa\.generate_private_key)\([^)]*key_size\s*=\s*(?P<key_size>\d+)'
+    flags: ["MULTILINE"]
+    algorithm: "DH"
+    algorithm_map:
+      "dh.generate_parameters": "DH"
+      "dsa.generate_private_key": "DSA"
+    purpose: "key_exchange"
+    purpose_map:
+      "dh.generate_parameters": "key_exchange"
+      "dsa.generate_private_key": "signature"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-KEM-768 (FIPS 203) for DH or ML-DSA-65 (FIPS 204) for DSA"
+    target_nist_category: 3
+
+  - id: "PY-CRYPTOGRAPHY-X25519-ED25519"
+    description: "Python cryptography library generating X25519 key-exchange or Ed25519 signature keys."
+    file_globs: ["*.py"]
+    pattern: '(?P<alg>X25519PrivateKey|Ed25519PrivateKey)\.generate\('
+    flags: []
+    algorithm: "X25519"
+    algorithm_map:
+      X25519PrivateKey: "X25519"
+      Ed25519PrivateKey: "Ed25519"
+    purpose: "key_exchange"
+    purpose_map:
+      X25519PrivateKey: "key_exchange"
+      Ed25519PrivateKey: "signature"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-KEM-768 / X25519MLKEM768 for X25519; ML-DSA-65 (FIPS 204) for Ed25519"
+    target_nist_category: 3
+
+  - id: "PY-PYCRYPTODOME-RSA"
+    description: "PyCryptodome RSA key generation vulnerable to quantum period-finding attacks."
+    file_globs: ["*.py"]
+    requires_pattern: '(?:from\s+(?:Crypto|Cryptodome)\.PublicKey\s+import|import\s+(?:Crypto|Cryptodome)\.PublicKey)'
+    pattern: '\bRSA\.generate\(\s*(?P<key_size>\d+)'
+    flags: []
+    algorithm: "RSA"
+    purpose: "encryption"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-KEM-768 (FIPS 203) for key transport or ML-DSA-65 (FIPS 204) for signing"
+    target_nist_category: 3
+
+  - id: "PY-PYCRYPTODOME-ECC"
+    description: "PyCryptodome ECC key generation vulnerable to Shor's algorithm."
+    file_globs: ["*.py"]
+    requires_pattern: '(?:from\s+(?:Crypto|Cryptodome)\.PublicKey\s+import|import\s+(?:Crypto|Cryptodome)\.PublicKey)'
+    pattern: '\bECC\.generate\(\s*curve\s*=\s*[''"](?P<curve>[^''"]+)[''"]'
+    flags: []
+    algorithm: "ECC"
+    purpose: "signature"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-DSA-65 (FIPS 204) for signatures or ML-KEM-768 (FIPS 203) for key exchange"
+    target_nist_category: 3

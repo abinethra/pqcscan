@@ -1,0 +1,53 @@
+version: "1.0"
+rules:
+  - id: "SSH-KEX-CLASSICAL"
+    description: "OpenSSH KexAlgorithms configured with classical non-hybrid Diffie-Hellman or ECDH key exchange."
+    file_globs: ["sshd_config", "*.sshd_config", "**/ssh/sshd_config*"]
+    pattern: '^\s*KexAlgorithms\s+(?!.*(?:mlkem|sntrup)).*(?:curve25519-sha256|ecdh-sha2-nistp|diffie-hellman-group)'
+    flags: ["IGNORECASE", "MULTILINE"]
+    algorithm: "ECDH/DH"
+    purpose: "key_exchange"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "Enable mlkem768x25519-sha256 or sntrup761x25519-sha512@openssh.com"
+    target_nist_category: 3
+
+  - id: "SSH-HOSTKEY-CLASSICAL"
+    description: "OpenSSH HostKeyAlgorithms relying solely on classical RSA, ECDSA, or Ed25519 host signatures."
+    file_globs: ["sshd_config", "*.sshd_config", "**/ssh/sshd_config*"]
+    pattern: '^\s*HostKeyAlgorithms\s+.*(?:ssh-rsa|rsa-sha2-256|rsa-sha2-512|ecdsa-sha2-nistp|ssh-ed25519)'
+    flags: ["IGNORECASE", "MULTILINE"]
+    algorithm: "RSA/ECDSA"
+    purpose: "signature"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "No standard PQ host key in OpenSSH yet; plan ML-DSA when supported. Rotating to ed25519 is still quantum-vulnerable."
+    target_nist_category: 3
+
+  - id: "NGINX-SSL-ECDH-CURVE"
+    description: "Nginx ssl_ecdh_curve configured exclusively with classical curves without hybrid ML-KEM."
+    file_globs: ["nginx.conf", "*.nginx.conf", "**/nginx/**/*.conf"]
+    pattern: '^\s*ssl_ecdh_curve\s+(?!.*MLKEM)(?:X25519|prime256v1|secp384r1|secp521r1)[^;]*;'
+    flags: ["IGNORECASE", "MULTILINE"]
+    algorithm: "ECDHE"
+    purpose: "key_exchange"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "Configure ssl_ecdh_curve X25519MLKEM768:X25519:secp384r1 with OpenSSL 3.5+"
+    target_nist_category: 3
+
+  - id: "NGINX-SSL-PROTOCOLS"
+    description: "Nginx ssl_protocols permits legacy TLS 1.2 or older alongside/instead of TLS 1.3 (protocol hygiene)."
+    file_globs: ["nginx.conf", "*.nginx.conf", "**/nginx/**/*.conf"]
+    pattern: '^\s*ssl_protocols\s+[^;]*\b(?:SSLv[23]|TLSv1(?!\.\d)|TLSv1\.[012])\b[^;]*;'
+    flags: ["IGNORECASE", "MULTILINE"]
+    algorithm: "TLS-Legacy-Protocol"
+    purpose: "key_exchange"
+    status: "info"
+    key_size: null
+    confidence: "high"
+    remediation: "Prefer TLSv1.3 exclusively where clients allow to guarantee hybrid ML-KEM key-share support"
+    target_nist_category: 3

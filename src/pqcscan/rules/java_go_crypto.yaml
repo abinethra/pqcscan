@@ -1,0 +1,100 @@
+version: "1.0"
+rules:
+  - id: "JAVA-KPG-CLASSICAL"
+    description: "Java KeyPairGenerator instantiating classical asymmetric algorithms (RSA, EC, DH, DSA)."
+    file_globs: ["*.java", "*.kt"]
+    pattern: 'KeyPairGenerator\.getInstance\(\s*"(?P<alg>RSA|EC|ECDSA|ECDH|DSA|DiffieHellman)"\s*\)'
+    flags: []
+    algorithm: "RSA"
+    algorithm_map:
+      rsa: "RSA"
+      ec: "EC"
+      ecdsa: "ECDSA"
+      ecdh: "ECDH"
+      dsa: "DSA"
+      diffiehellman: "DH"
+    purpose: "signature"
+    purpose_map:
+      rsa: "signature"
+      ec: "signature"
+      ecdsa: "signature"
+      dsa: "signature"
+      ecdh: "key_exchange"
+      diffiehellman: "key_exchange"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-KEM (FIPS 203) for DH/ECDH or ML-DSA / SLH-DSA (FIPS 204/205) for signatures"
+    target_nist_category: 3
+
+  - id: "JAVA-CIPHER-RSA"
+    description: "Java Cipher.getInstance instantiating RSA asymmetric encryption or key wrapping."
+    file_globs: ["*.java", "*.kt"]
+    pattern: 'Cipher\.getInstance\(\s*"(?P<alg>RSA(?:/[^"]+)?)"\s*\)'
+    flags: []
+    algorithm: "RSA"
+    purpose: "encryption"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-KEM-768 (FIPS 203) for key encapsulation paired with AES-256-GCM"
+    target_nist_category: 3
+
+  - id: "JAVA-SIGNATURE-RSA"
+    description: "Java Signature.getInstance instantiating classical *withRSA signature algorithms."
+    file_globs: ["*.java", "*.kt"]
+    pattern: 'Signature\.getInstance\(\s*"(?P<alg>[A-Za-z0-9-]+withRSA(?:andMGF1)?)"\s*\)'
+    flags: []
+    algorithm: "RSA"
+    purpose: "signature"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-DSA-65 (FIPS 204) or SLH-DSA (FIPS 205) via JCA PQC provider / BouncyCastle"
+    target_nist_category: 3
+
+  - id: "JAVA-KEYAGREEMENT"
+    description: "Java KeyAgreement.getInstance instantiating classical ECDH or Diffie-Hellman key exchange."
+    file_globs: ["*.java", "*.kt"]
+    pattern: 'KeyAgreement\.getInstance\(\s*"(?P<alg>ECDH|DH|DiffieHellman|X25519|X448|XDH)"\s*\)'
+    flags: []
+    algorithm: "ECDH"
+    algorithm_map:
+      ecdh: "ECDH"
+      dh: "DH"
+      diffiehellman: "DH"
+      x25519: "X25519"
+      x448: "X448"
+      xdh: "XDH"
+    purpose: "key_exchange"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-KEM-768 (FIPS 203) or hybrid X25519MLKEM768 key encapsulation"
+    target_nist_category: 3
+
+  - id: "GO-CRYPTO-RSA"
+    description: "Go crypto/rsa key generation vulnerable to Shor's algorithm."
+    file_globs: ["*.go"]
+    pattern: 'rsa\.GenerateKey\([^,]+,\s*(?P<key_size>\d+)\s*\)'
+    flags: ["MULTILINE"]
+    algorithm: "RSA"
+    purpose: "signature"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-KEM via standard library crypto/mlkem for key exchange; ML-DSA via cloudflare/circl for signatures"
+    target_nist_category: 3
+
+  - id: "GO-CRYPTO-ECDSA"
+    description: "Go crypto/ecdsa key generation vulnerable to Shor's algorithm."
+    file_globs: ["*.go"]
+    pattern: 'ecdsa\.GenerateKey\(\s*elliptic\.P(?P<key_size>224|256|384|521)\(\)'
+    flags: []
+    algorithm: "ECDSA"
+    purpose: "signature"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-DSA via cloudflare/circl (or SLH-DSA via cloudflare/circl for stateless hash-based signatures)"
+    target_nist_category: 3

@@ -1,0 +1,63 @@
+version: "1.0"
+rules:
+  - id: "JS-NODE-KEYPAIR-RSA"
+    description: "Node.js crypto.generateKeyPairSync generating RSA key pairs vulnerable to Shor's algorithm."
+    file_globs: ["*.js", "*.ts", "*.mjs", "*.cjs"]
+    pattern: 'generateKeyPairSync\(\s*[''"]rsa(?:-pss)?[''"]\s*,\s*\{[^}]*modulusLength\s*:\s*(?P<key_size>\d+)'
+    flags: ["MULTILINE"]
+    algorithm: "RSA"
+    purpose: "signature"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-DSA-65 (FIPS 204) for signatures or ML-KEM-768 (FIPS 203) for key exchange"
+    target_nist_category: 3
+
+  - id: "JS-NODE-KEYPAIR-EC"
+    description: "Node.js crypto.generateKeyPairSync generating classical EC, X25519/X448, or Ed25519/Ed448 keys."
+    file_globs: ["*.js", "*.ts", "*.mjs", "*.cjs"]
+    pattern: 'generateKeyPairSync\(\s*[''"](?P<alg>ec|x25519|x448|ed25519|ed448)[''"]'
+    flags: []
+    algorithm: "ECC"
+    algorithm_map:
+      ec: "ECC"
+      x25519: "X25519"
+      x448: "X448"
+      ed25519: "Ed25519"
+      ed448: "Ed448"
+    purpose: "key_exchange"
+    purpose_map:
+      ec: "key_exchange"
+      x25519: "key_exchange"
+      x448: "key_exchange"
+      ed25519: "signature"
+      ed448: "signature"
+    status: "shor_broken"
+    key_size: null
+    confidence: "high"
+    remediation: "ML-KEM-768 / X25519MLKEM768 for key exchange; ML-DSA-65 (FIPS 204) for Ed25519/Ed448 signatures"
+    target_nist_category: 3
+
+  - id: "JWT-ASYM"
+    description: "JWT/JOSE signing or verification configured with classical RSA, ECDSA, or EdDSA algorithms."
+    file_globs: ["*.py", "*.js", "*.ts", "*.java", "*.go", "*.yaml", "*.yml", "*.json"]
+    pattern: '["'']?(?:algorithm|algorithms|alg)["'']?\s*[:=]\s*(?:\[[^\]]*)?["''](?P<alg>RS256|RS384|RS512|ES256|ES384|ES512|PS256|PS384|PS512|EdDSA)["'']'
+    flags: ["MULTILINE"]
+    algorithm: "RSA-JWT"
+    algorithm_map:
+      rs256: "RSA"
+      rs384: "RSA"
+      rs512: "RSA"
+      ps256: "RSA-PSS"
+      ps384: "RSA-PSS"
+      ps512: "RSA-PSS"
+      es256: "ECDSA"
+      es384: "ECDSA"
+      es512: "ECDSA"
+      eddsa: "EdDSA"
+    purpose: "signature"
+    status: "shor_broken"
+    key_size: null
+    confidence: "medium"
+    remediation: "Plan migration to ML-DSA (FIPS 204) JOSE/COSE post-quantum signature profiles"
+    target_nist_category: 2
