@@ -31,50 +31,61 @@ standards:
       - SHA-384
       - SHA-512
 
+mosca_defaults:
+  data_lifetime_years: 10
+  migration_years: 5
+  quantum_arrival_year: 2033
+
 scoring:
   max_score: 100
   min_score: 0
 
   status_points:
-    shor_broken: 50
-    grover_weakened: 25
-    info: 10
+    shor_broken: 15
+    grover_weakened: 5
+    info: 5
     hybrid: 0
     quantum_safe: 0
 
   purpose_points:
-    key_exchange: 25
-    signature: 20
-    encryption: 15
-    hash: 10
+    key_exchange: 35
+    encryption: 32
+    long_lived_signature: 26
+    signature: 22
+    session_signature: 16
+    hash: 12
+    info_hygiene: 5
 
   key_size_adjustments:
     weak_asymmetric_threshold_rsa: 2048
     weak_asymmetric_threshold_ecc: 256
     below_threshold_bonus: 15
-    at_threshold_bonus: 5
-    above_threshold_bonus: 0
+    at_or_unknown_threshold_bonus: 8
+    above_threshold_bonus: 4
     grover_128_bit_bonus: 5
 
   context_adjustments:
     infra: 15
-    cert: 12
-    config: 10
-    source: 5
+    cert: 15
+    config: 12
+    source: 8
     test: -15
     docs: -25
 
-  confidence_adjustments:
-    high: 5
-    medium: 0
-    low: -10
+  confidence_multipliers:
+    high: 1.0
+    medium: 0.8
+    low: 0.3
 
   timeline_urgency:
-    cnsa_2025_active_bonus: 5
-    nist_2030_deprecate_bonus: 5
+    nist_deprecate_imminent_bonus: 8
+    nist_disallow_crossed_bonus: 4
+    cnsa_2025_active_bonus: 4
+    grover_policy_bonus: 4
+    info_policy_bonus: 2
 
   severity_thresholds:
     critical: 80
     high: 60
-    medium: 35
-    low: 1
+    medium: 30
+    low: 0
