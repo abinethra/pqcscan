@@ -1,0 +1,2 @@
+[console_scripts]
+pqcscan = pqcscan.cli:app
