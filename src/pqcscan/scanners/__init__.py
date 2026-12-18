@@ -9,7 +9,7 @@ from pathlib import Path
 from pqcscan.models import FileContext, Finding, Rule
 from pqcscan.rules import load_rules
 from pqcscan.scanners.cert_scanner import is_cert_or_key_file, scan_cert_file
-from pqcscan.scanners.regex_scanner import scan_content_with_rules
+from pqcscan.scanners.regex_scanner import matches_file_globs, scan_content_with_rules
 
 MAX_FILE_SIZE_BYTES = 1_048_576  # 1 MB
 
@@ -193,6 +193,7 @@ def scan_repository(
     target: Path | str,
     rules: Sequence[Rule] | None = None,
     max_bytes: int = MAX_FILE_SIZE_BYTES,
+    exclude_globs: Sequence[str] | None = None,
 ) -> list[Finding]:
     """Scan a file or repository directory and return sorted cryptographic findings."""
     target_path = Path(target)
@@ -200,11 +201,15 @@ def scan_repository(
         raise FileNotFoundError(f"Scan target does not exist: {target_path}")
 
     active_rules = list(rules) if rules is not None else load_rules()
+    excludes = tuple(exclude_globs) if exclude_globs else ()
     findings: list[Finding] = []
     base_dir = target_path.parent if target_path.is_file() else target_path
 
     for file_path in _iter_candidate_files(target_path, max_bytes=max_bytes):
         rel_path = file_path.relative_to(base_dir).as_posix()
+
+        if excludes and matches_file_globs(rel_path, file_path.name, excludes):
+            continue
 
         if is_cert_or_key_file(file_path):
             findings.extend(scan_cert_file(file_path, rel_path=rel_path))
